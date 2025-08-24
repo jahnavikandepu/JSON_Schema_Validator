@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JSON Schema Validator</title>
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --warning: #f72585;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --gray: #6c757d;
+            --border: #dee2e6;
+            --bg-light: #f1faee;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--dark);
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        .description {
+            max-width: 800px;
+            margin: 0 auto;
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        
+        .main-content {
+            padding: 25px;
+        }
+        
+        .flex-container {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .panel {
+            flex: 1;
+            min-width: 300px;
+            background: var(--light);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        h2 {
+            color: var(--secondary);
+            font-size: 1.5rem;
+        }
+        
+        .code-container {
+            position: relative;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        textarea.code-input {
+            width: 100%;
+            flex-grow: 1;
+            padding: 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-family: 'Fira Code', monospace;
+            font-size: 14px;
+            resize: none;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: border-color 0.3s;
+        }
+        
+        textarea.code-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1), 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 1px solid var(--border);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--light);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .results {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            padding: 25px;
+            margin-top: 20px;
+            border: 1px solid var(--border);
+        }
+        
+        .results-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .status-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 20px;
+        }
+        
+        .status-unknown {
+            background: var(--gray);
+        }
+        
+        .status-valid {
+            background: var(--success);
+        }
+        
+        .status-invalid {
+            background: var(--warning);
+        }
+        
+        .error-list {
+            background-color: #fff5f7;
+            border-left: 4px solid var(--warning);
+            padding: 20px;
+            margin-top: 20px;
+            border-radius: 4px;
+        }
+        
+        .error-item {
+            margin-bottom: 12px;
+            font-family: 'Fira Code', monospace;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 4px;
+            border-left: 3px solid var(--warning);
+        }
+        
+        select {
+            padding: 8px 15px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: white;
+            color: var(--dark);
+            font-size: 14px;
+        }
+        
+        .feature-list {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .feature {
+            background: var(--light);
+            padding: 12px 20px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 500;
+        }
+        
+        .feature svg {
+            color: var(--success);
+        }
+        
+        @media (max-width: 768px) {
+            .flex-container {
+                flex-direction: column;
+            }
+            
+            .button-group {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>JSON Schema Validator</h1>
+            <p class="description">
+                Validate your JSON documents against a JSON Schema with support for types, required properties, enum values, and pattern matching.
+            </p>
+        </header>
+        
+        <div class="main-content">
+            <div class="feature-list">
+                <div class="feature">
+                    <i class="fas fa-check-circle"></i>
+                    <span>Data Types</span>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <span>Required Properties</span>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-list-ol"></i>
+                    <span>Enum Validation</span>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-code"></i>
+                    <span>Pattern Matching</span>
+                </div>
+            </div>
+            
+            <div class="flex-container">
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>JSON Document</h2>
+                        <select id="json-examples">
+                            <option value="">Load Example</option>
+                            <option value="user">User Profile</option>
+                            <option value="product">Product Catalog</option>
+                            <option value="address">Address Data</option>
+                        </select>
+                    </div>
+                    <div class="code-container">
+                        <textarea id="json-input" class="code-input" placeholder='Enter your JSON document here...&#10;&#10;Example: &#10;{&#10;  "name": "John",&#10;  "age": 30,&#10;  "email": "john@example.com"&#10;}'></textarea>
+                    </div>
+                </div>
+                
+                <div class="panel">
+                    <div class="panel-header">
+                        <h2>JSON Schema</h2>
+                        <select id="schema-examples">
+                            <option value="">Load Example</option>
+                            <option value="user">User Schema</option>
+                            <option value="product">Product Schema</option>
+                            <option value="address">Address Schema</option>
+                        </select>
+                    </div>
+                    <div class="code-container">
+                        <textarea id="schema-input" class="code-input" placeholder='Enter your JSON Schema here...&#10;&#10;Example: &#10;{&#10;  "type": "object",&#10;  "properties": {&#10;    "name": { "type": "string" },&#10;    "age": { "type": "number" },&#10;    "email": { "type": "string", "pattern": "^\\S+@\\S+\\.\\S+$" }&#10;  },&#10;  "required": ["name", "email"]&#10;}'></textarea>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="button-group">
+                <button id="validate-btn" class="btn-primary">
+                    <i class="fas fa-check-circle"></i>
+                    Validate JSON
+                </button>
+                <button id="format-btn" class="btn-secondary">
+                    <i class="fas fa-indent"></i>
+                    Format JSON
+                </button>
+                <button id="clear-btn" class="btn-secondary">
+                    <i class="fas fa-broom"></i>
+                    Clear All
+                </button>
+            </div>
+            
+            <div class="results">
+                <div class="results-header">
+                    <div id="status-icon" class="status-icon status-unknown">
+                        <i class="fas fa-question"></i>
+                    </div>
+                    <h2>Validation Results</h2>
+                </div>
+                <div id="results-content">
+                    <p>Enter a JSON document and a schema, then click "Validate JSON" to check compliance.</p>
+                </div>
+                <div id="error-list" class="error-list" style="display: none;"></div>
+            </div>
+        </div>
+    </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // DOM elements
+            const jsonInput = document.getElementById('json-input');
+            const schemaInput = document.getElementById('schema-input');
+            const validateBtn = document.getElementById('validate-btn');
+            const formatBtn = document.getElementById('format-btn');
+            const clearBtn = document.getElementById('clear-btn');
+            const resultsContent = document.getElementById('results-content');
+            const errorList = document.getElementById('error-list');
+            const statusIcon = document.getElementById('status-icon');
+            const jsonExamples = document.getElementById('json-examples');
+            const schemaExamples = document.getElementById('schema-examples');
+            
+            // Example data
+            const examples = {
+                user: {
+                    json: `{
+  "name": "Aparna",
+  "email": "aparna@gmail.com",
+  "age": 20,
+  "role": "editor",
+  "active": true
+}`,
+                    schema: `{
+  "type": "object",
+  "properties": {
+    "name": { "type": "string" },
+    "email": { 
+      "type": "string", 
+      "pattern": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\\\.[a-zA-Z]{2,}$" 
+    },
+    "age": { "type": "number", "minimum": 0 },
+    "role": { "enum": ["user", "admin", "editor"] },
+    "active": { "type": "boolean" }
+  },
+  "required": ["name", "email", "active"]
+}`
+                },
+                product: {
+                    json: `{
+  "id": 4204,
+  "name": "Wireless Headphones",
+  "price": 89.99,
+  "category": "electronics",
+  "inStock": true
+}`,
+                    schema: `{
+  "type": "object",
+  "properties": {
+    "id": { "type": "integer" },
+    "name": { "type": "string" },
+    "price": { "type": "number", "minimum": 0 },
+    "category": { "enum": ["electronics", "clothing", "books", "home"] },
+    "inStock": { "type": "boolean" }
+  },
+  "required": ["id", "name", "price", "inStock"]
+}`
+                },
+                address: {
+                    json: `{
+  "street": " Main St",
+  "city": "Tadepalligudem",
+  "state": "AP",
+  "zipCode": "10001",
+  "country": "India"
+}`,
+                    schema: `{
+  "type": "object",
+  "properties": {
+    "street": { "type": "string" },
+    "city": { "type": "string" },
+    "state": { "type": "string", "pattern": "^[A-Z]{2}$" },
+    "zipCode": { "type": "string", "pattern": "^\\\\d{5}(-\\\\d{4})?$" },
+    "country": { "enum": ["USA", "Canada", "Mexico","India","UK","Australia"] }
+  },
+  "required": ["street", "city", "state", "zipCode", "country"]
+}`
+                }
+            };
+            
+            // Event listeners
+            validateBtn.addEventListener('click', validateJSON);
+            formatBtn.addEventListener('click', formatJSON);
+            clearBtn.addEventListener('click', clearAll);
+            
+            jsonExamples.addEventListener('change', function() {
+                const example = this.value;
+                if (example && examples[example]) {
+                    jsonInput.value = examples[example].json;
+                    // Auto-select the corresponding schema
+                    schemaExamples.value = example;
+                    schemaInput.value = examples[example].schema;
+                }
+            });
+            
+            schemaExamples.addEventListener('change', function() {
+                const example = this.value;
+                if (example && examples[example]) {
+                    schemaInput.value = examples[example].schema;
+                    // Auto-select the corresponding JSON
+                    jsonExamples.value = example;
+                    jsonInput.value = examples[example].json;
+                }
+            });
+            
+            // Validate JSON against schema
+            function validateJSON() {
+                try {
+                    // Reset UI
+                    errorList.style.display = 'none';
+                    errorList.innerHTML = '';
+                    
+                    // Check if inputs are empty
+                    if (!jsonInput.value.trim() || !schemaInput.value.trim()) {
+                        throw new Error('Both JSON document and schema are required');
+                    }
+                    
+                    // Parse inputs
+                    const jsonData = JSON.parse(jsonInput.value);
+                    const schema = JSON.parse(schemaInput.value);
+                    
+                    // Validate
+                    const errors = validateAgainstSchema(jsonData, schema);
+                    
+                    if (errors.length === 0) {
+                        // Validation successful
+                        statusIcon.className = 'status-icon status-valid';
+                        statusIcon.innerHTML = '<i class="fas fa-check"></i>';
+                        resultsContent.innerHTML = '<p style="color: var(--success); font-weight: 600;">JSON document is valid against the schema!</p>';
+                    } else {
+                        // Validation failed
+                        statusIcon.className = 'status-icon status-invalid';
+                        statusIcon.innerHTML = '<i class="fas fa-times"></i>';
+                        resultsContent.innerHTML = `<p style="color: var(--warning); font-weight: 600;">Found ${errors.length} validation error${errors.length !== 1 ? 's' : ''}:</p>`;
+                        
+                        // Display errors
+                        errorList.style.display = 'block';
+                        errors.forEach(error => {
+                            const errorItem = document.createElement('div');
+                            errorItem.className = 'error-item';
+                            errorItem.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${error}`;
+                            errorList.appendChild(errorItem);
+                        });
+                    }
+                } catch (e) {
+                    // Handle parsing errors
+                    statusIcon.className = 'status-icon status-invalid';
+                    statusIcon.innerHTML = '<i class="fas fa-times"></i>';
+                    resultsContent.innerHTML = `<p style="color: var(--warning); font-weight: 600;">Error: ${e.message}</p>`;
+                }
+            }
+            
+            // Format JSON in both textareas
+            function formatJSON() {
+                try {
+                    if (jsonInput.value.trim()) {
+                        const jsonData = JSON.parse(jsonInput.value);
+                        jsonInput.value = JSON.stringify(jsonData, null, 2);
+                    }
+                    
+                    if (schemaInput.value.trim()) {
+                        const schemaData = JSON.parse(schemaInput.value);
+                        schemaInput.value = JSON.stringify(schemaData, null, 2);
+                    }
+                } catch (e) {
+                    alert(`Error formatting JSON: ${e.message}`);
+                }
+            }
+            
+            // Clear both textareas
+            function clearAll() {
+                jsonInput.value = '';
+                schemaInput.value = '';
+                resultsContent.innerHTML = '<p>Enter a JSON document and a schema, then click "Validate JSON" to check compliance.</p>';
+                errorList.style.display = 'none';
+                statusIcon.className = 'status-icon status-unknown';
+                statusIcon.innerHTML = '<i class="fas fa-question"></i>';
+                jsonExamples.value = '';
+                schemaExamples.value = '';
+            }
+            
+            // Core validation function
+            function validateAgainstSchema(data, schema, path = '') {
+                const errors = [];
+                
+                // Helper to format path
+                function formatPath(property) {
+                    return path ? `${path}.${property}` : property;
+                }
+                
+                // Check required properties
+                if (schema.required && schema.type === 'object') {
+                    for (const requiredProp of schema.required) {
+                        if (!(requiredProp in data)) {
+                            errors.push(`Missing required property: '${formatPath(requiredProp)}'`);
+                        }
+                    }
+                }
+                
+                // Check type
+                if (schema.type) {
+                    let validType = true;
+                    switch (schema.type) {
+                        case 'string':
+                            validType = typeof data === 'string';
+                            break;
+                        case 'number':
+                            validType = typeof data === 'number';
+                            break;
+                        case 'integer':
+                            validType = Number.isInteger(data);
+                            break;
+                        case 'boolean':
+                            validType = typeof data === 'boolean';
+                            break;
+                        case 'object':
+                            validType = typeof data === 'object' && data !== null && !Array.isArray(data);
+                            break;
+                        case 'array':
+                            validType = Array.isArray(data);
+                            break;
+                        case 'null':
+                            validType = data === null;
+                            break;
+                    }
+                    
+                    if (!validType) {
+                        errors.push(`Property '${path}' should be type ${schema.type} but got ${typeof data}`);
+                    }
+                }
+                
+                // Check enum
+                if (schema.enum && !schema.enum.includes(data)) {
+                    errors.push(`Property '${path}' should be one of: ${schema.enum.join(', ')}`);
+                }
+                
+                // Check pattern
+                if (schema.pattern && typeof data === 'string') {
+                    const regex = new RegExp(schema.pattern);
+                    if (!regex.test(data)) {
+                        errors.push(`Property '${path}' should match pattern: ${schema.pattern}`);
+                    }
+                }
+                
+                // Recursively validate objects
+                if (schema.properties && data && typeof data === 'object' && !Array.isArray(data)) {
+                    for (const [property, propertySchema] of Object.entries(schema.properties)) {
+                        if (property in data) {
+                            errors.push(...validateAgainstSchema(
+                                data[property], 
+                                propertySchema, 
+                                formatPath(property)
+                            ));
+                        }
+                    }
+                }
+                
+                // Recursively validate arrays
+                if (schema.items && Array.isArray(data)) {
+                    for (let i = 0; i < data.length; i++) {
+                        errors.push(...validateAgainstSchema(
+                            data[i], 
+                            schema.items, 
+                            `${path}[${i}]`
+                        ));
+                    }
+                }
+                
+                return errors;
+            }
+        });
+    </script>
+</body>
